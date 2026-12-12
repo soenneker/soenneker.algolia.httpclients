@@ -14,6 +14,8 @@ namespace Soenneker.Algolia.HttpClients;
 /// <inheritdoc cref="IAlgoliaOpenApiHttpClient" />
 public sealed class AlgoliaOpenApiHttpClient : IAlgoliaOpenApiHttpClient
 {
+    private readonly string _httpClientCacheKey = $"{nameof(AlgoliaOpenApiHttpClient)}:{Guid.NewGuid():N}";
+
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
@@ -25,7 +27,7 @@ public sealed class AlgoliaOpenApiHttpClient : IAlgoliaOpenApiHttpClient
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(nameof(AlgoliaOpenApiHttpClient), _config, static config =>
+        return _httpClientCache.Get(_httpClientCacheKey, _config, static config =>
         {
             var apiKey = config.GetStringStrict("Algolia:ApiKey");
             var applicationId = config.GetStringStrict("Algolia:ApplicationId");
@@ -48,11 +50,11 @@ public sealed class AlgoliaOpenApiHttpClient : IAlgoliaOpenApiHttpClient
 
     public void Dispose()
     {
-        _httpClientCache.RemoveSync(nameof(AlgoliaOpenApiHttpClient));
+        _httpClientCache.RemoveSync(_httpClientCacheKey);
     }
 
     public ValueTask DisposeAsync()
     {
-        return _httpClientCache.Remove(nameof(AlgoliaOpenApiHttpClient));
+        return _httpClientCache.Remove(_httpClientCacheKey);
     }
 }
