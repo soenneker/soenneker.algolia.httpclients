@@ -14,7 +14,12 @@ namespace Soenneker.Algolia.HttpClients;
 /// <inheritdoc cref="IAlgoliaOpenApiHttpClient" />
 public sealed class AlgoliaOpenApiHttpClient : IAlgoliaOpenApiHttpClient
 {
-    private readonly string _httpClientCacheKey = $"{nameof(AlgoliaOpenApiHttpClient)}:{Guid.NewGuid():N}";
+    private const string _cacheKeyPrefix = nameof(AlgoliaOpenApiHttpClient) + ":";
+    private readonly string _httpClientCacheKey = string.Create(_cacheKeyPrefix.Length + 32, Guid.NewGuid(), static (buffer, id) =>
+    {
+        _cacheKeyPrefix.AsSpan().CopyTo(buffer);
+        id.TryFormat(buffer[_cacheKeyPrefix.Length..], out _, "N");
+    });
 
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
@@ -33,8 +38,8 @@ public sealed class AlgoliaOpenApiHttpClient : IAlgoliaOpenApiHttpClient
             var applicationId = config.GetStringStrict("Algolia:ApplicationId");
             var baseUrl = config.GetStringStrict("Algolia:ClientBaseUrl");
             string authHeaderName = config["Algolia:AuthHeaderName"] ?? "X-Algolia-API-Key";
-            string authHeaderValueTemplate = config["Algolia:AuthHeaderValueTemplate"] ?? "{token}";
-            string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
+            string? template = config["Algolia:AuthHeaderValueTemplate"];
+            string authHeaderValue = template is null ? apiKey : template.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             return new HttpClientOptions
             {
